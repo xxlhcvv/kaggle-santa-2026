@@ -1,0 +1,8 @@
+# Official competition data and submission files: never publish
+puzzles.csv
+sample_submission.csv
+submission*.csv
+practice_*.csv
+__pycache__/
+*.pyc
+scratch/
