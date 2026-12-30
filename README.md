@@ -1,7 +1,7 @@
 # Kaggle Santa 2026 — The Elf Calculator 求解器
 
 Kaggle 比赛 [Santa 2026 - The Elf Calculator](https://www.kaggle.com/competitions/santa-2026)
-的自研求解器，从 v1 迭代到 v5。所有版本均从零自研，
+的自研求解器，从 v1 迭代到 v6。所有版本均从零自研，
 未使用公开提交文件或他人程序。
 
 ## 比赛规则摘要
@@ -28,6 +28,7 @@ Kaggle 比赛 [Santa 2026 - The Elf Calculator](https://www.kaggle.com/competiti
 | v3 | 52,113 | 257,310 | 257.3 | 503 |
 | v4 | 51,106 | 251,964 | 252.0 | 501 |
 | v5 | 47,172 | 233,001 | 233.0 | 464 |
+| v6 | 45,233 | 221,357 | 221.4 | 462 |
 | 排行榜第一（2026-12-29） | — | 约 118,117 | 约 118 | — |
 
 ## 各版本方法
@@ -75,6 +76,22 @@ Kaggle 比赛 [Santa 2026 - The Elf Calculator](https://www.kaggle.com/competiti
   independent -7.5%、mixed -7.1%），正式 -7.5%，
   939/1000 题优于 v4、0 题退步（v4 配置在池内保证）。
 
+### v6 `solver_v6.py`
+- 推导池合成丰富化：从最佳轨迹的值池建一步配对闭包
+  （a+b/a-b/a*b/a/b），已有值获得池配对替代推导；新中间值 w
+  在「目标 t 距 w 一步（t=w op a）且 w 距池一步」时引入。
+  cap（新值 ≤300、每值推导 ≤6）控制 ILP 规模——对全部轨迹池
+  丰富化实测 ILP 过大、限时 incumbent 反而变差，故先普通轨迹
+  合并、只对单条最佳轨迹丰富化，合并后再丰富化一轮。
+- ILP 提取加最短推导深度层级下界，限时 30s 取 incumbent
+  （层级变量防环必需：无层级时目标会互相 ±小量循环推导）。
+- 轨迹来源：v5 提交程序作 prior 复用（逐题保证不退步）+
+  4 个新噪声 depth2 配置（pcap 22/24/26、alpha 0.15–0.5、
+  noise 1.5–3.0）增多样性；断点续跑 `*.partial`。
+- 练习 -4.1%（multiplicative -10.3%、shared -6.5%、mixed -2.3%、
+  independent -1.4%、tiny -20.9%，179/200 题优于 v5、0 退步），
+  正式 -5.0%（938/1000 题优于 v5、0 退步）。
+
 ## 结构探针诊断（`probes.py`，练习分族 + 正式前 200）
 
 先诊断再选算法，结论：**没有隐藏公式可挖，收益只能来自多输出
@@ -119,7 +136,7 @@ GPT、豆包、TRAE 三家独立建议高度一致：榜首约 118 步/题来自
 ## 文件清单
 
 - `solver.py` / `solver_v2.py` / `solver_v3.py` / `solver_v4.py` /
-  `solver_v5.py`：
+  `solver_v5.py` / `solver_v6.py`：
   各版本求解器（后版 import 前版的校验器/计划器，须同目录）。
 - `probes.py`：目标集结构探针诊断脚本。
 - 官方数据（`puzzles.csv`、`sample_submission.csv`）和所有提交
@@ -134,14 +151,19 @@ pip install numpy scipy
 python3 solver_v5.py practice_puzzles.csv practice_submission_v5.csv
 # 正式题
 python3 solver_v5.py puzzles.csv submission_v5.csv
+# v6（第三个参数为上一版提交，作 prior 轨迹保证不退步）
+python3 solver_v6.py practice_puzzles.csv practice_submission_v6.csv practice_submission_v5.csv
+python3 solver_v6.py puzzles.csv submission_v6.csv submission_v5.csv
 ```
 
 输出会打印总步数、平均、最差和全部回放校验结果。
-v5 正式题 4 进程约 1–3 小时（取决于 CPU 配额，带断点续跑文件
-`*.partial`）；v4 约 1 小时；v3 约 12 分钟。
+v6 正式题 4 进程约 4 小时、练习约 50 分钟（ILP 限时主导，
+带断点续跑文件 `*.partial`，中断后重跑同一命令续跑）；
+v5 正式题约 1–3 小时；v4 约 1 小时；v3 约 12 分钟。
 
 ## 状态
 
 - 尚未提交 Kaggle，提交前先确认总步数。
-- v5 已完成（轨迹合并 + ILP 最小 DAG 提取）；后续方向：
-  推导池合成丰富化、lazy powers、窗口 LNS、更多噪声种子。
+- v6 已完成（推导池合成丰富化 + ILP 提取）；后续方向：
+  丰富化二阶闭包/更大 cap 与 ILP 热启动、窗口 LNS、
+  lazy powers、更多噪声种子。
